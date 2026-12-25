@@ -323,6 +323,29 @@ object NetworkClient {
             }
         }
 
+    /** POST a raw binary body (e.g. gRPC-web protobuf) and return the raw response bytes. */
+    suspend fun postBytes(
+        url: String,
+        body: ByteArray,
+        contentType: String,
+        headers: Map<String, String> = emptyMap()
+    ): ByteArray = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder().url(url).post(body.toRequestBody(contentType.toMediaTypeOrNull()))
+                .also { b -> headers.forEach { (k, v) -> b.header(k, v) } }
+                .build()
+            httpClient.newCall(request).await().use { response ->
+                if (!response.isSuccessful) throw NetworkException("POST failed: HTTP ${response.code}")
+                response.body?.bytes() ?: ByteArray(0)
+            }
+        } catch (e: NetworkException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("NetworkClient", "POST bytes failed: $url", e)
+            throw NetworkException("POST request failed: ${e.message}", e)
+        }
+    }
+
     suspend fun isAccessible(url: String, headers: Map<String, String> = emptyMap()): Boolean =
         withContext(Dispatchers.IO) {
             try {

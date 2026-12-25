@@ -7,6 +7,7 @@ import com.kmhmubin.kothagolp.provider.FenrirRealmProvider
 import com.kmhmubin.kothagolp.provider.FictionZoneProvider
 import com.kmhmubin.kothagolp.provider.NovelPhoenixProvider
 import com.kmhmubin.kothagolp.provider.WtrLabProvider
+import com.kmhmubin.kothagolp.provider.WuxiaWorldProvider
 import com.kmhmubin.kothagolp.provider.FreeWebNovelProvider
 import com.kmhmubin.kothagolp.provider.FuckNovelPiaProvider
 import com.kmhmubin.kothagolp.provider.LibReadProvider
@@ -60,7 +61,8 @@ class ProviderSmokeTest {
         PawReadProvider(),
         RoyalRoadProvider(),
         WebnovelProvider(),
-        WtrLabProvider()
+        WtrLabProvider(),
+        WuxiaWorldProvider()
     )
 
     private data class SourceResult(

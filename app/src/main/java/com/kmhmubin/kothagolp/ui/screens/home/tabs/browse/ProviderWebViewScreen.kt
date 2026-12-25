@@ -1491,6 +1491,25 @@ fun ProviderWebViewScreen(
                         onCookieStatusUpdate = { cookieStatus = it }
                     )
 
+                    // WuxiaWorld keeps its sign-in token in localStorage; copy it into a cookie
+                    // so WuxiaWorldProvider can send it (paid chapters the user owns).
+                    if (url.contains("wuxiaworld.com")) {
+                        webView?.evaluateJavascript(com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_JS) { result ->
+                            val token = result?.trim('"').orEmpty()
+                            val cm = CookieManager.getInstance()
+                            val cookie = com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_COOKIE
+                            if (token.isNotBlank() && token != "null") {
+                                cm.setCookie("https://www.wuxiaworld.com", "$cookie=$token; path=/; max-age=2592000; secure")
+                                cm.flush()
+                            } else if (url.contains("identity.wuxiaworld.com").not() &&
+                                cm.getCookie("https://www.wuxiaworld.com")?.contains("$cookie=") == true) {
+                                // Signed out on the site: drop the stale token too.
+                                cm.setCookie("https://www.wuxiaworld.com", "$cookie=; path=/; max-age=0")
+                                cm.flush()
+                            }
+                        }
+                    }
+
                     // Auto-extract for generic sites after page loads
                     if (currentSiteType is SiteType.GenericSite) {
                         webView?.postDelayed({
