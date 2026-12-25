@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.16.0] — 2026-12-25
+
+### Added
+
+- **Four new sources** — WTR-LAB, Fiction Zone, Novel Phoenix and WuxiaWorld. You can browse, search and read on all of them
+- **WuxiaWorld paid chapters** — Free chapters work for everyone. Paid chapters show a 🔒 in the chapter list. If you own them on WuxiaWorld, sign in from the source's web view to read them in the app; otherwise you'll see the site's preview
+- **Find & replace in the reader** — Fix typos or swap names that keep showing up wrong. Tap the new button in the reader's top bar and add your own rules for that novel. They apply right away and are remembered for that novel
+
+### Improved
+
+- **Hide the TTS player** — While text-to-speech is playing, tap the page to hide or show the player and controls, just like normal reading
+- **Your find & replace rules travel with you** — They're now included in backups and Google Drive sync, and they stay with a novel when you migrate it to another source
+- **Easier to rescue novels from dead sources** — Your library now shows a banner when some of your novels come from a source that no longer works. Tap it to move them to a working source. Those sources are listed first in Migration, marked "Source removed"
+- **Migrating keeps your place better** — When the old source is gone, the app now uses its saved chapter list to work out which chapters you've already read, so your progress carries over more accurately
+- **Can't load a novel from a removed source?** — The error page now offers "Migrate to another source" instead of a Retry button that could never work
+
+### Fixed
+
+- **FreeWebNovel search** — Search returned nothing after the site changed how it works. It finds novels again, even when you paste a title with extra spaces or line breaks
+- **For You** — No longer suggests novels from removed sources that you couldn't open
+
+### Removed
+
+- **NovelCool, NovelFire and ReChapters** — These sites have shut down, so they're no longer in the app. Novels you saved from them stay in your library and can still be opened if they were saved for offline reading. Use **Migrate** to move them to a working source and keep your reading progress
+
 ## [3.15.1] — 2026-11-02
 
 ### Fixed
