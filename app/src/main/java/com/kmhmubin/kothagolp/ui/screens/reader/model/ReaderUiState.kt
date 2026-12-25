@@ -160,6 +160,9 @@ enum class TTSScrollEdge {
 }
 
 data class ReaderUiState(
+    // Per-novel find → replace rules (#13)
+    val textReplacements: List<Pair<String, String>> = emptyList(),
+
     // Loading & Error
     val isLoading: Boolean = true,
     val isContentReady: Boolean = false,

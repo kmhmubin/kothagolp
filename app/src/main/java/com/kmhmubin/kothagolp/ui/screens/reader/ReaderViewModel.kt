@@ -1551,6 +1551,9 @@ class ReaderViewModel : ViewModel() {
         }
 
         chapterLoader.configure(provider)
+        val replacements = preferencesManager.getTextReplacements(novelUrl).map { it.find to it.replace }
+        chapterLoader.replacements = replacements
+        _uiState.update { it.copy(textReplacements = replacements) }
 
         // Flush the outgoing chapter's position before tearing down its state.
         // saveStablePosition below is debounced 500ms behind actual scrolling
@@ -2020,6 +2023,21 @@ class ReaderViewModel : ViewModel() {
                 currentChapterWordCount = currentChapterWordCount
             )
         }
+    }
+
+    /** Save this novel's find → replace rules and re-render every loaded chapter with them. */
+    fun setTextReplacements(rules: List<Pair<String, String>>) {
+        val novelUrl = currentNovelUrl ?: return
+        val cleaned = rules.filter { it.first.isNotEmpty() }
+        preferencesManager.setTextReplacements(
+            novelUrl,
+            cleaned.map { (find, replace) ->
+                com.kmhmubin.kothagolp.data.local.PreferencesManager.TextReplacement(find, replace)
+            }
+        )
+        chapterLoader.replacements = cleaned
+        _uiState.update { it.copy(textReplacements = cleaned) }
+        _uiState.value.loadedChapters.keys.forEach { retryChapter(it) }
     }
 
     fun retryChapter(chapterIndex: Int) {

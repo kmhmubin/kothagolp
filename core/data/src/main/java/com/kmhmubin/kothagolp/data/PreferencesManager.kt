@@ -122,6 +122,27 @@ class PreferencesManager(context: Context) {
         val resultCount: Int = 0 // Optional: track how many results were found
     )
 
+    // =========================================================================
+    // PER-NOVEL TEXT REPLACEMENTS (#13)
+    // =========================================================================
+
+    @Serializable
+    data class TextReplacement(val find: String, val replace: String)
+
+    private val replacementPrefs: SharedPreferences =
+        context.getSharedPreferences(REPLACEMENT_PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getTextReplacements(novelUrl: String): List<TextReplacement> {
+        val raw = replacementPrefs.getString(novelUrl, null) ?: return emptyList()
+        return try { json.decodeFromString(raw) } catch (e: Exception) { emptyList() }
+    }
+
+    fun setTextReplacements(novelUrl: String, rules: List<TextReplacement>) {
+        replacementPrefs.edit().apply {
+            if (rules.isEmpty()) remove(novelUrl) else putString(novelUrl, json.encodeToString(rules))
+        }.apply()
+    }
+
     private fun loadSearchHistory(): List<SearchHistoryItem> {
         val jsonString = prefs.getString(KEY_SEARCH_HISTORY, null) ?: return emptyList()
         return try {
@@ -1951,6 +1972,7 @@ class PreferencesManager(context: Context) {
     companion object {
         private const val PREFS_NAME = "kothagolp_prefs"
         private const val SCROLL_PREFS_NAME = "kothagolp_scroll_positions"
+        private const val REPLACEMENT_PREFS_NAME = "kothagolp_text_replacements"
         private const val MAX_SEARCH_HISTORY_SIZE = 50
 
         // =====================================================================
