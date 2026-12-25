@@ -52,13 +52,6 @@ class NetworkBudgetManager(
             baseCooldownMs = 60_000,        // 1 minute base cooldown
             maxCooldownMs = 3600_000        // 1 hour max cooldown
         ),
-        "NovelFire" to ProviderBudget(
-            dailyDiscoveryLimit = 150,
-            dailyUserLimit = 500,
-            minRequestDelayMs = 500,
-            baseCooldownMs = 30_000,
-            maxCooldownMs = 1800_000
-        ),
         "NovelBin" to ProviderBudget(
             dailyDiscoveryLimit = 100,
             dailyUserLimit = 400,

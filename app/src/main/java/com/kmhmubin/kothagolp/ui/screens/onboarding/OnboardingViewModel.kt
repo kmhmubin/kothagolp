@@ -71,7 +71,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     private fun getProviderDescription(name: String): String {
         return when (name) {
             "Royal Road" -> "Western web fiction with strong LitRPG & progression fantasy"
-            "NovelFire" -> "Large collection of translated & original novels"
             "NovelBin" -> "Diverse selection of light novels & web novels"
             "Webnovel" -> "Premium platform with exclusive titles"
             "LibRead" -> "Free light novel & web novel library"
@@ -82,7 +81,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     private fun getProviderNovelCount(name: String): String {
         return when (name) {
             "Royal Road" -> "15,000+ novels"
-            "NovelFire" -> "50,000+ novels"
             "NovelBin" -> "30,000+ novels"
             "Webnovel" -> "100,000+ novels"
             "LibRead" -> "40,000+ novels"
@@ -93,7 +91,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     private fun getProviderGenres(name: String): List<String> {
         return when (name) {
             "Royal Road" -> listOf("LitRPG", "Progression", "Fantasy")
-            "NovelFire" -> listOf("Cultivation", "Romance", "Fantasy")
             "NovelBin" -> listOf("Light Novel", "Isekai", "Fantasy")
             "Webnovel" -> listOf("Romance", "Fantasy", "Urban")
             "LibRead" -> listOf("Fantasy", "Romance", "Isekai")

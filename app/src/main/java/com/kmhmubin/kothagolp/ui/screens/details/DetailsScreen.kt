@@ -261,7 +261,11 @@ fun DetailsScreen(
                 ErrorContent(
                     error = uiState.error!!,
                     onRetry = { viewModel.loadNovel(novelUrl, providerName) },
-                    onBack = onBack
+                    onBack = onBack,
+                    // Library book whose source died with no cached copy: still migratable
+                    onMigrate = if (uiState.isFavorite && onNavigateToMigration != null) {
+                        { onNavigateToMigration(novelUrl, providerName) }
+                    } else null
                 )
             }
 

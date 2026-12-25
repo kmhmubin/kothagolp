@@ -37,9 +37,17 @@ class MigrationUseCase(private val database: NovelDatabase) {
             // Try to load old chapter list for number-based matching.
             val fromProvider = com.kmhmubin.kothagolp.provider.MainProvider
                 .getProviders().find { it.name == fromEntry.apiName }
-            val fromChapters: List<Chapter> = try {
+            val liveChapters: List<Chapter> = try {
                 fromProvider?.load(fromEntry.url)?.chapters ?: emptyList()
             } catch (_: Exception) { emptyList() }
+            // Source dead/removed: fall back to the cached chapter list so read
+            // progress still maps by chapter number, not just by index
+            val fromChapters = liveChapters.ifEmpty {
+                try {
+                    database.offlineDao().getNovelDetails(fromEntry.url)
+                        ?.toNovelDetails()?.chapters ?: emptyList()
+                } catch (_: Exception) { emptyList() }
+            }
 
             // Map: chapterNumber → whether it was read in old source
             val readNumbers: Set<Float> = if (fromChapters.isNotEmpty()) {

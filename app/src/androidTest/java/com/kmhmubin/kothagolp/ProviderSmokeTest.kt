@@ -20,7 +20,6 @@ import com.kmhmubin.kothagolp.provider.NovelArrowProvider
 import com.kmhmubin.kothagolp.provider.NovelBinProvider
 import com.kmhmubin.kothagolp.provider.NovelBuddyProvider
 import com.kmhmubin.kothagolp.provider.NovelDexProvider
-import com.kmhmubin.kothagolp.provider.NovelFireProvider
 import com.kmhmubin.kothagolp.provider.PawReadProvider
 import com.kmhmubin.kothagolp.provider.RoyalRoadProvider
 import com.kmhmubin.kothagolp.provider.WebnovelProvider
@@ -56,7 +55,6 @@ class ProviderSmokeTest {
         NovelBinProvider(),
         NovelBuddyProvider(),
         NovelDexProvider(),
-        NovelFireProvider(),
         NovelPhoenixProvider(),
         PawReadProvider(),
         RoyalRoadProvider(),

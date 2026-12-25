@@ -214,6 +214,8 @@ class DetailsViewModel : ViewModel() {
                             isRefreshing = false
                         )
                     }
+                    // Error screen offers "Migrate source" for library books
+                    loadLibraryStatus(novelUrl)
                 }
             )
         }

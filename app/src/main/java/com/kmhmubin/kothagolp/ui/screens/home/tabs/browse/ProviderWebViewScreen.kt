@@ -499,26 +499,6 @@ private val ENHANCED_PAGE_EXTRACTION_SCRIPT = """
             }
         },
         
-        // ====== NovelFire ======
-        'novelfire.net': {
-            name: 'NovelFire',
-            type: 'novel_site',
-            extract() {
-                return {
-                    title: utils.getText('.novel-title h1, h1.novel-title, .name'),
-                    alternativeTitles: utils.getAllTexts('.alternative, .alt-name'),
-                    description: utils.getText('.summary, .novel-summary, #editdescription'),
-                    coverImage: utils.getImageSrc(['.novel-cover img', '.cover img', 'figure.cover img']),
-                    author: utils.getText('a[href*="/author/"], .author a'),
-                    status: utils.getText('.status, .novel-status'),
-                    genres: utils.getAllTexts('.categories a, .genre a, a[href*="/genre/"]'),
-                    rating: utils.getText('.rating .num'),
-                    chapterCount: document.querySelectorAll('.chapter-list a, #chapter-list a').length,
-                    latestChapter: utils.getText('.chapter-list li:first-child a')
-                };
-            }
-        },
-        
         // ====== LightNovelPub / LightNovelWorld ======
         'lightnovelpub.com': { alias: 'lightnovel_generic' },
         'lightnovelworld.com': { alias: 'lightnovel_generic' },
@@ -1145,7 +1125,6 @@ private fun getProviderNovelPatterns(providerName: String): List<String> {
     return when (providerName.lowercase()) {
         "novelbin" -> listOf("^b/[^/]+$", "^novel/[^/]+$")
         "libread" -> listOf("^libread/[^/]+(-\\d+)?$", "^book/[^/]+$")
-        "novelfire" -> listOf("^novel/[^/]+$")
         "webnovel" -> listOf(
             "^(?:https?://)?(?:m\\.)?(?:www\\.)?webnovel\\.com/book/[a-z0-9\\-]+_[0-9]+(?:[/?#].*)?$",
             "^book/[a-z0-9\\-]+_[0-9]+(?:[/?#].*)?$",

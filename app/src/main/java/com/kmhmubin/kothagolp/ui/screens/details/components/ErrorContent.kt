@@ -16,6 +16,7 @@ import com.kmhmubin.kothagolp.ui.theme.AppShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +36,8 @@ import androidx.compose.ui.unit.dp
 fun ErrorContent(
     error: String,
     onRetry: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onMigrate: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -75,6 +78,15 @@ fun ErrorContent(
             onBack = onBack,
             onRetry = onRetry
         )
+
+        if (onMigrate != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(onClick = onMigrate) {
+                Icon(Icons.Default.SwapHoriz, null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Migrate to another source", fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
