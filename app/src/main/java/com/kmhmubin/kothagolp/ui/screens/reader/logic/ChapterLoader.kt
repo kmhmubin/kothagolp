@@ -26,6 +26,10 @@ class ChapterLoader(
     @Volatile
     var removeBloat: Boolean = false
 
+    /** Per-novel find → replace rules, applied to text only (never tags/attributes). */
+    @Volatile
+    var replacements: List<Pair<String, String>> = emptyList()
+
     /**
      * Configure the loader with the current provider.
      */
@@ -51,7 +55,8 @@ class ChapterLoader(
         return novelRepository.loadChapterContent(provider, chapter.url)
             .fold(
                 onSuccess = { content ->
-                    val cleaned = if (removeBloat) BloatRemover.strip(content, chapter.name) else content
+                    val stripped = if (removeBloat) BloatRemover.strip(content, chapter.name) else content
+                    val cleaned = applyReplacements(stripped, replacements)
                     // Parse HTML into ordered content items (text + images interleaved)
                     val orderedContent = TextProcessor.parseHtmlToOrderedContent(cleaned)
                     val isFromCache = novelRepository.isChapterOffline(chapter.url)
@@ -99,5 +104,27 @@ class ChapterLoader(
             isLoading = false,
             error = error
         )
+    }
+
+    companion object {
+        /**
+         * Literal, case-sensitive replace inside text nodes.
+         * ponytail: a phrase split across tags (e.g. "Lin <i>Feng</i>") won't match; walk joined text if users hit it.
+         */
+        fun applyReplacements(html: String, rules: List<Pair<String, String>>): String {
+            val active = rules.filter { it.first.isNotEmpty() }
+            if (active.isEmpty()) return html
+            val doc = org.jsoup.Jsoup.parseBodyFragment(html)
+            doc.outputSettings().prettyPrint(false)
+            val body = doc.body()
+            body.traverse { node, _ ->
+                if (node is org.jsoup.nodes.TextNode) {
+                    var text = node.wholeText
+                    for ((find, replace) in active) text = text.replace(find, replace)
+                    if (text != node.wholeText) node.text(text)
+                }
+            }
+            return body.html()
+        }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
@@ -64,6 +65,7 @@ fun ReaderTopBar(
     onBack: () -> Unit,
     onBookmarkClick: () -> Unit,
     onAutoScrollClick: () -> Unit = {},
+    onFindReplaceClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues()
@@ -135,6 +137,17 @@ fun ReaderTopBar(
                             Icons.Default.BookmarkBorder,
                         contentDescription = if (isBookmarked) "Remove bookmark" else "Add bookmark",
                         tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                IconButton(
+                    onClick = onFindReplaceClick,
+                    modifier = Modifier.size(buttonSize)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FindReplace,
+                        contentDescription = "Find and replace",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

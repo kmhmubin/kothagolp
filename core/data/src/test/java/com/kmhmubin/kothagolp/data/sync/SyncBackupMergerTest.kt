@@ -3,6 +3,8 @@ package com.kmhmubin.kothagolp.data.sync
 import com.kmhmubin.kothagolp.data.backup.BackupData
 import com.kmhmubin.kothagolp.data.backup.LibraryBackup
 import com.kmhmubin.kothagolp.data.backup.ReadChapterBackup
+import com.kmhmubin.kothagolp.data.backup.TextReplacementBackup
+import com.kmhmubin.kothagolp.data.local.PreferencesManager.TextReplacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -261,5 +263,26 @@ class SyncBackupMergerTest {
 
         assertEquals(2, merged.size)
         assertTrue(merged.all { it.deletedAt == null })
+    }
+
+    @Test
+    fun `text replacements - newest edit per novel wins, deletions included`() {
+        val rule = listOf(TextReplacement("teh", "the"))
+        val local = listOf(
+            TextReplacementBackup("a", rule, updatedAt = 100),
+            TextReplacementBackup("b", emptyList(), updatedAt = 300) // cleared here later
+        )
+        val remote = listOf(
+            TextReplacementBackup("a", listOf(TextReplacement("x", "y")), updatedAt = 200),
+            TextReplacementBackup("b", rule, updatedAt = 200),
+            TextReplacementBackup("c", rule, updatedAt = 50)
+        )
+
+        val merged = SyncBackupMerger.mergeTextReplacements(local, remote).associateBy { it.novelUrl }
+
+        assertEquals(3, merged.size)
+        assertEquals("x", merged.getValue("a").rules.single().find)
+        assertTrue(merged.getValue("b").rules.isEmpty())
+        assertEquals(rule, merged.getValue("c").rules)
     }
 }

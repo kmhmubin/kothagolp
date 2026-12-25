@@ -624,7 +624,6 @@ class RecommendationEngine(
 
     private fun extractProviderFromUrl(url: String): String {
         return when {
-            url.contains("novelfire") -> "NovelFire"
             url.contains("royalroad") -> "Royal Road"
             url.contains("webnovel") -> "Webnovel"
             url.contains("novelarrow") -> "NovelArrow"

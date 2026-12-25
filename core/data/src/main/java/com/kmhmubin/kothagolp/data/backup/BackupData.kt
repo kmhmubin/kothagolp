@@ -25,7 +25,9 @@ data class BackupData(
 
     // Settings
     val appSettings: AppSettingsBackup? = null,
-    val readerSettings: ReaderSettingsBackup? = null
+    val readerSettings: ReaderSettingsBackup? = null,
+    // Per-novel reader find & replace rules (part of "settings")
+    val textReplacements: List<TextReplacementBackup> = emptyList()
 ) {
     companion object {
         const val CURRENT_VERSION = 2
@@ -294,3 +296,11 @@ data class BackupMetadata(
     val isThirdPartyImport: Boolean
         get() = sourceApp != "Kothagolp"
 }
+
+@Serializable
+data class TextReplacementBackup(
+    val novelUrl: String,
+    /** Empty = rules were cleared (tombstone). */
+    val rules: List<com.kmhmubin.kothagolp.data.local.PreferencesManager.TextReplacement>,
+    val updatedAt: Long
+)

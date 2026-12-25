@@ -188,8 +188,8 @@ fun ReaderScreen(
     }
 
     // Immersive mode control
+    // TTS no longer pins the bars: tap toggles them like the rest of the controls (#14).
     val showSystemBars = uiState.showControls ||
-            uiState.isTTSActive ||
             uiState.shouldShowLoadingOverlay ||
             (uiState.error != null && uiState.isContentReady) ||
             uiState.showTTSSettings ||
@@ -473,6 +473,15 @@ fun ReaderScreen(
         }
     }
 
+    var showFindReplace by remember { mutableStateOf(false) }
+    if (showFindReplace) {
+        FindReplaceDialog(
+            initial = uiState.textReplacements,
+            onSave = { viewModel.setTextReplacements(it); showFindReplace = false },
+            onDismiss = { showFindReplace = false }
+        )
+    }
+
     // Chapter list sheet
     if (uiState.showChapterList) {
         ChapterListSheet(
@@ -549,7 +558,8 @@ fun ReaderScreen(
         onRemoveHighlight = viewModel::removeTextHighlight,
         onUpdateNote = viewModel::updateHighlightNote,
         onChangeHighlightColor = viewModel::updateHighlightColor,
-        onAutoScrollClick = { viewModel.toggleAutoScroll() }
+        onAutoScrollClick = { viewModel.toggleAutoScroll() },
+        onFindReplaceClick = { showFindReplace = true }
     )
 }
 
@@ -702,7 +712,8 @@ private fun ReaderScreenContent(
     onRemoveHighlight: (id: Long) -> Unit = {},
     onUpdateNote: (id: Long, note: String?) -> Unit = { _, _ -> },
     onChangeHighlightColor: (id: Long, color: String) -> Unit = { _, _ -> },
-    onAutoScrollClick: () -> Unit = {}
+    onAutoScrollClick: () -> Unit = {},
+    onFindReplaceClick: () -> Unit = {}
 ) {
     val tapZones = uiState.settings.tapZones
 
@@ -815,7 +826,8 @@ private fun ReaderScreenContent(
                         onTTSPrevious = onTTSPrevious,
                         onToggleTTSSettings = onToggleTTSSettings,
                         onBottomBarSettingsExpandedChange = onBottomBarSettingsExpandedChange,
-                        onAutoScrollClick = onAutoScrollClick
+                        onAutoScrollClick = onAutoScrollClick,
+                        onFindReplaceClick = onFindReplaceClick
                     )
 
                     VerticalSeekbar(
@@ -925,7 +937,8 @@ private fun ControlsOverlay(
     onTTSPrevious: () -> Unit,
     onToggleTTSSettings: () -> Unit,
     onBottomBarSettingsExpandedChange: (Boolean) -> Unit = {},
-    onAutoScrollClick: () -> Unit = {}
+    onAutoScrollClick: () -> Unit = {},
+    onFindReplaceClick: () -> Unit = {}
 ) {
     val animationDuration = if (uiState.settings.reduceMotion) 0 else ReaderDefaults.ControlsAnimationDuration
 
@@ -954,7 +967,8 @@ private fun ControlsOverlay(
                 isAutoScrollActive = uiState.settings.autoScrollEnabled,
                 onBack = onBack,
                 onBookmarkClick = onToggleBookmark,
-                onAutoScrollClick = onAutoScrollClick
+                onAutoScrollClick = onAutoScrollClick,
+                onFindReplaceClick = onFindReplaceClick
             )
         }
 
@@ -962,7 +976,7 @@ private fun ControlsOverlay(
 
         // Bottom Controls
         AnimatedVisibility(
-            visible = uiState.showControls || uiState.isTTSActive,
+            visible = uiState.showControls,
             enter = slideInVertically(
                 initialOffsetY = { it },
                 animationSpec = tween(durationMillis = animationDuration)

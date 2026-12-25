@@ -41,7 +41,7 @@ class MigrationSearchViewModel(savedStateHandle: SavedStateHandle) : ViewModel()
 
     private val db = RepositoryProvider.getDatabase()
     private val novelRepository = RepositoryProvider.getNovelRepository()
-    private val migrationUseCase = MigrationUseCase(db)
+    private val migrationUseCase = MigrationUseCase(db, RepositoryProvider.getPreferencesManager())
 
     val novelUrl: String = NavRoutes.decodeUrl(
         savedStateHandle.get<String>("novelUrl") ?: ""

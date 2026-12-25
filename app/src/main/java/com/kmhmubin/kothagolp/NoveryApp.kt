@@ -1,5 +1,6 @@
 package com.kmhmubin.kothagolp
 
+import kotlinx.coroutines.launch
 import android.app.Application
 import coil.Coil
 import coil.ImageLoader
@@ -15,6 +16,10 @@ import com.kmhmubin.kothagolp.service.NotificationHelper
 import com.kmhmubin.kothagolp.provider.AllNovelProvider
 import com.kmhmubin.kothagolp.provider.CyrisiaProvider
 import com.kmhmubin.kothagolp.provider.FenrirRealmProvider
+import com.kmhmubin.kothagolp.provider.FictionZoneProvider
+import com.kmhmubin.kothagolp.provider.NovelPhoenixProvider
+import com.kmhmubin.kothagolp.provider.WtrLabProvider
+import com.kmhmubin.kothagolp.provider.WuxiaWorldProvider
 import com.kmhmubin.kothagolp.provider.FreeWebNovelProvider
 import com.kmhmubin.kothagolp.provider.FuckNovelPiaProvider
 import com.kmhmubin.kothagolp.provider.LibReadProvider
@@ -26,12 +31,9 @@ import com.kmhmubin.kothagolp.provider.NovelArchiveProvider
 import com.kmhmubin.kothagolp.provider.NovelArrowProvider
 import com.kmhmubin.kothagolp.provider.NovelBinProvider
 import com.kmhmubin.kothagolp.provider.NovelBuddyProvider
-import com.kmhmubin.kothagolp.provider.NovelCoolProvider
 import com.kmhmubin.kothagolp.provider.NovelDexProvider
-import com.kmhmubin.kothagolp.provider.NovelFireProvider
 import com.kmhmubin.kothagolp.provider.NovelNiceProvider
 import com.kmhmubin.kothagolp.provider.PawReadProvider
-import com.kmhmubin.kothagolp.provider.ReChaptersProvider
 import com.kmhmubin.kothagolp.provider.RoyalRoadProvider
 import com.kmhmubin.kothagolp.provider.WebnovelProvider
 import com.kmhmubin.kothagolp.tts.TTSManager
@@ -91,6 +93,7 @@ class KothagolpApp : Application() {
         MainProvider.register(AllNovelProvider())
         MainProvider.register(CyrisiaProvider())
         MainProvider.register(FenrirRealmProvider())
+        MainProvider.register(FictionZoneProvider())
         MainProvider.register(FreeWebNovelProvider())
         MainProvider.register(FuckNovelPiaProvider())
         MainProvider.register(LibReadProvider())
@@ -101,19 +104,28 @@ class KothagolpApp : Application() {
         MainProvider.register(NovelBinProvider())
         MainProvider.register(NovelArrowProvider())
         MainProvider.register(NovelBuddyProvider())
-        MainProvider.register(NovelCoolProvider())
         MainProvider.register(NovelDexProvider())
-        MainProvider.register(NovelFireProvider())
         MainProvider.register(NovelNiceProvider())
+        MainProvider.register(NovelPhoenixProvider())
         MainProvider.register(PawReadProvider())
-        MainProvider.register(ReChaptersProvider())
         MainProvider.register(RoyalRoadProvider())
         MainProvider.register(WebnovelProvider())
+        MainProvider.register(WtrLabProvider())
+        MainProvider.register(WuxiaWorldProvider())
 
         // Old provider names, kept resolvable after site rebrands/domain moves
         // so existing library entries still find their provider.
         MainProvider.registerAlias("AllNovel", "NovelFull")
         MainProvider.registerAlias("Light Novel World", "Chikari")
+
+        // Drop cached recommendation-pool novels from dead sources; they can't be opened.
+        // ponytail: runs every launch (indexed DELETE, no-op once empty); gate on a pref if it ever matters
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val dao = RepositoryProvider.getDatabase().recommendationDao()
+                MainProvider.retiredNames.forEach { dao.deleteDiscoveredNovelsByProvider(it) }
+            }
+        }
 
         // Create notification channels
         NotificationHelper.createNotificationChannels(this)

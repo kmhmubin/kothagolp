@@ -169,6 +169,13 @@ abstract class MainProvider {
             providersFlow.value = providers.toList()
         }
 
+        /**
+         * Sources removed from the app because the site died. Library entries
+         * that still carry these names stay readable from cache and migratable;
+         * anything that would *discover* new novels must skip them.
+         */
+        val retiredNames: Set<String> = setOf("NovelCool", "NovelFire", "ReChapters")
+
         /** Legacy provider names -> current names, for sources that rebranded. */
         private val nameAliases = mutableMapOf<String, String>()
 

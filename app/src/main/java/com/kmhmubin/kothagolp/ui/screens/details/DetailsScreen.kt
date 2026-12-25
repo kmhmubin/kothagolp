@@ -1,5 +1,6 @@
 package com.kmhmubin.kothagolp.ui.screens.details
 
+import com.kmhmubin.kothagolp.provider.MainProvider
 import com.kmhmubin.kothagolp.domain.model.ChapterDisplayMode
 import com.kmhmubin.kothagolp.domain.model.ChaptersPerPage
 import com.kmhmubin.kothagolp.domain.model.PaginationState
@@ -260,8 +261,14 @@ fun DetailsScreen(
             uiState.error != null && uiState.novelDetails == null -> {
                 ErrorContent(
                     error = uiState.error!!,
-                    onRetry = { viewModel.loadNovel(novelUrl, providerName) },
-                    onBack = onBack
+                    onRetry = if (MainProvider.getProvider(providerName) != null) {
+                        { viewModel.loadNovel(novelUrl, providerName) }
+                    } else null,
+                    onBack = onBack,
+                    // Library book whose source died with no cached copy: still migratable
+                    onMigrate = if (uiState.isFavorite && onNavigateToMigration != null) {
+                        { onNavigateToMigration(novelUrl, providerName) }
+                    } else null
                 )
             }
 

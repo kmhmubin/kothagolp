@@ -97,6 +97,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -494,26 +495,6 @@ private val ENHANCED_PAGE_EXTRACTION_SCRIPT = """
                     rating: utils.getText('.rating .num, .score'),
                     chapterCount: document.querySelectorAll('.chapter-list a, #list-chapter a').length,
                     latestChapter: utils.getText('.latest a, .chapter-list li:last-child a')
-                };
-            }
-        },
-        
-        // ====== NovelFire ======
-        'novelfire.net': {
-            name: 'NovelFire',
-            type: 'novel_site',
-            extract() {
-                return {
-                    title: utils.getText('.novel-title h1, h1.novel-title, .name'),
-                    alternativeTitles: utils.getAllTexts('.alternative, .alt-name'),
-                    description: utils.getText('.summary, .novel-summary, #editdescription'),
-                    coverImage: utils.getImageSrc(['.novel-cover img', '.cover img', 'figure.cover img']),
-                    author: utils.getText('a[href*="/author/"], .author a'),
-                    status: utils.getText('.status, .novel-status'),
-                    genres: utils.getAllTexts('.categories a, .genre a, a[href*="/genre/"]'),
-                    rating: utils.getText('.rating .num'),
-                    chapterCount: document.querySelectorAll('.chapter-list a, #chapter-list a').length,
-                    latestChapter: utils.getText('.chapter-list li:first-child a')
                 };
             }
         },
@@ -1144,7 +1125,6 @@ private fun getProviderNovelPatterns(providerName: String): List<String> {
     return when (providerName.lowercase()) {
         "novelbin" -> listOf("^b/[^/]+$", "^novel/[^/]+$")
         "libread" -> listOf("^libread/[^/]+(-\\d+)?$", "^book/[^/]+$")
-        "novelfire" -> listOf("^novel/[^/]+$")
         "webnovel" -> listOf(
             "^(?:https?://)?(?:m\\.)?(?:www\\.)?webnovel\\.com/book/[a-z0-9\\-]+_[0-9]+(?:[/?#].*)?$",
             "^book/[a-z0-9\\-]+_[0-9]+(?:[/?#].*)?$",
@@ -1237,6 +1217,11 @@ fun ProviderWebViewScreen(
     var isLoading by remember { mutableStateOf(true) }
     var loadingProgress by remember { mutableIntStateOf(0) }
     var canGoBack by remember { mutableStateOf(false) }
+
+    // Last chance to pick up a WuxiaWorld sign-in made in a client-side navigation.
+    DisposableEffect(Unit) {
+        onDispose { if (currentUrl.contains("wuxiaworld.com")) captureWuxiaWorldToken(webView) }
+    }
 
     // URL editing state
     var isEditingUrl by remember { mutableStateOf(false) }
@@ -1490,6 +1475,13 @@ fun ProviderWebViewScreen(
                         },
                         onCookieStatusUpdate = { cookieStatus = it }
                     )
+
+                    // WuxiaWorld writes its sign-in token a moment after the login callback page
+                    // finishes, then navigates client-side, so check now and again shortly after.
+                    if (url.contains("wuxiaworld.com")) {
+                        captureWuxiaWorldToken(webView)
+                        webView?.postDelayed({ captureWuxiaWorldToken(webView) }, 3000)
+                    }
 
                     // Auto-extract for generic sites after page loads
                     if (currentSiteType is SiteType.GenericSite) {
@@ -3170,4 +3162,27 @@ private suspend fun extractCookiesWithRetry(
 
     android.util.Log.w("CookieExtract", "All $maxAttempts attempts failed")
     onFailure()
+}
+
+/**
+ * WuxiaWorld keeps its OIDC token in localStorage; copy it into the cookie WuxiaWorldProvider
+ * reads, or drop that cookie once the site is signed out.
+ */
+private fun captureWuxiaWorldToken(webView: WebView?) {
+    webView ?: return
+    val cookie = com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_COOKIE
+    val site = "https://www.wuxiaworld.com"
+    webView.evaluateJavascript(com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_JS) { result ->
+        val token = result?.trim('"').orEmpty().takeIf { it.isNotBlank() && it != "null" }
+        val cm = CookieManager.getInstance()
+        val url = webView.url.orEmpty()
+        when {
+            token != null -> cm.setCookie(site, "$cookie=$token; path=/; max-age=2592000; secure")
+            // Only treat "no token" as signed out on the site itself, not mid-login on identity.*
+            url.contains("www.wuxiaworld.com") && cm.getCookie(site)?.contains("$cookie=") == true ->
+                cm.setCookie(site, "$cookie=; path=/; max-age=0")
+            else -> return@evaluateJavascript
+        }
+        cm.flush()
+    }
 }

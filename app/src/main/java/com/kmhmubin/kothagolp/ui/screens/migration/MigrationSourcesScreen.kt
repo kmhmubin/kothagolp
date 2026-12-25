@@ -195,10 +195,12 @@ private fun SourceMigrationCard(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
+                val count = "${entry.novelCount} novel${if (entry.novelCount != 1) "s" else ""}"
                 Text(
-                    text = "${entry.novelCount} novel${if (entry.novelCount != 1) "s" else ""}",
+                    text = if (entry.isRemoved) "$count · Source removed, migrate these" else count,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (entry.isRemoved) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

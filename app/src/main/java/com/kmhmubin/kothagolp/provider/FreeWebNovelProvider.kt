@@ -137,8 +137,10 @@ class FreeWebNovelProvider : MainProvider() {
     }
 
     override suspend fun search(query: String): List<Novel> {
-        val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
-        val url = "$mainUrl/search/?searchkey=$encodedQuery"
+        // Site renamed the param from searchkey to keyword; collapse pasted whitespace/newlines.
+        val cleaned = query.trim().replace(Regex("\\s+"), " ")
+        val encodedQuery = java.net.URLEncoder.encode(cleaned, "UTF-8")
+        val url = "$mainUrl/search?keyword=$encodedQuery"
         val document = get(url).document
         val elements = document.select("div.li-row")
         return elements.mapNotNull { parseNovelElement(it) }

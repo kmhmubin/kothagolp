@@ -1,6 +1,7 @@
 package com.kmhmubin.kothagolp.ui.screens.home.tabs.recommendation
 
 import android.util.Log
+import com.kmhmubin.kothagolp.provider.MainProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kmhmubin.kothagolp.ai.OpenRouterService
@@ -643,7 +644,7 @@ class RecommendationViewModel : ViewModel() {
                         lastRefreshTime = System.currentTimeMillis(),
                         isCacheStale = false,
                         poolSize = poolSize,
-                        disabledProviderCount = disabledProviders.size
+                        disabledProviderCount = (disabledProviders - MainProvider.retiredNames).size
                     )
                 }
 
@@ -799,7 +800,8 @@ class RecommendationViewModel : ViewModel() {
         minScore = 0.3f,
         includeCrossProvider = _uiState.value.showCrossProvider,
         preferredProvider = determinePreferredProvider(),
-        disabledProviders = getDisabledProviders()
+        // Dead sources: their cached pool novels can't be opened, so never recommend them
+        disabledProviders = getDisabledProviders() + MainProvider.retiredNames
     )
 
     /**

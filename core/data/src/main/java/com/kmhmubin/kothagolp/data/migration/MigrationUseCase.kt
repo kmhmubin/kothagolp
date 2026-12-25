@@ -3,13 +3,17 @@ package com.kmhmubin.kothagolp.data.migration
 import android.util.Log
 import androidx.room.withTransaction
 import com.kmhmubin.kothagolp.data.local.NovelDatabase
+import com.kmhmubin.kothagolp.data.local.PreferencesManager
 import com.kmhmubin.kothagolp.data.local.entity.HistoryEntity
 import com.kmhmubin.kothagolp.data.local.entity.LibraryEntity
 import com.kmhmubin.kothagolp.data.local.entity.ReadChapterEntity
 import com.kmhmubin.kothagolp.domain.model.Chapter
 import com.kmhmubin.kothagolp.domain.model.Novel
 
-class MigrationUseCase(private val database: NovelDatabase) {
+class MigrationUseCase(
+    private val database: NovelDatabase,
+    private val preferencesManager: PreferencesManager? = null
+) {
 
     private val libraryDao get() = database.libraryDao()
     private val historyDao get() = database.historyDao()
@@ -37,9 +41,17 @@ class MigrationUseCase(private val database: NovelDatabase) {
             // Try to load old chapter list for number-based matching.
             val fromProvider = com.kmhmubin.kothagolp.provider.MainProvider
                 .getProviders().find { it.name == fromEntry.apiName }
-            val fromChapters: List<Chapter> = try {
+            val liveChapters: List<Chapter> = try {
                 fromProvider?.load(fromEntry.url)?.chapters ?: emptyList()
             } catch (_: Exception) { emptyList() }
+            // Source dead/removed: fall back to the cached chapter list so read
+            // progress still maps by chapter number, not just by index
+            val fromChapters = liveChapters.ifEmpty {
+                try {
+                    database.offlineDao().getNovelDetails(fromEntry.url)
+                        ?.toNovelDetails()?.chapters ?: emptyList()
+                } catch (_: Exception) { emptyList() }
+            }
 
             // Map: chapterNumber → whether it was read in old source
             val readNumbers: Set<Float> = if (fromChapters.isNotEmpty()) {
@@ -124,6 +136,8 @@ class MigrationUseCase(private val database: NovelDatabase) {
                 historyDao.clearReadChapters(fromEntry.url)
                 libraryDao.softDelete(fromEntry.url)
             }
+            // Reader find & replace rules follow the book
+            preferencesManager?.moveTextReplacements(fromEntry.url, toNovel.url)
 
             Log.i(TAG, "Migrated '${fromEntry.name}' → '${toNovel.name}' (${toNovel.apiName}), ${newReadChapters.size} chapters transferred")
             Result.Success(newReadChapters.size)
