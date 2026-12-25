@@ -1,5 +1,6 @@
 package com.kmhmubin.kothagolp
 
+import kotlinx.coroutines.launch
 import android.app.Application
 import coil.Coil
 import coil.ImageLoader
@@ -116,6 +117,15 @@ class KothagolpApp : Application() {
         // so existing library entries still find their provider.
         MainProvider.registerAlias("AllNovel", "NovelFull")
         MainProvider.registerAlias("Light Novel World", "Chikari")
+
+        // Drop cached recommendation-pool novels from dead sources; they can't be opened.
+        // ponytail: runs every launch (indexed DELETE, no-op once empty); gate on a pref if it ever matters
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val dao = RepositoryProvider.getDatabase().recommendationDao()
+                MainProvider.retiredNames.forEach { dao.deleteDiscoveredNovelsByProvider(it) }
+            }
+        }
 
         // Create notification channels
         NotificationHelper.createNotificationChannels(this)

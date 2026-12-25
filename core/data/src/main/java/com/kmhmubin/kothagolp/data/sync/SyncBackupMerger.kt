@@ -7,6 +7,7 @@ import com.kmhmubin.kothagolp.data.backup.HistoryBackup
 import com.kmhmubin.kothagolp.data.backup.LibraryBackup
 import com.kmhmubin.kothagolp.data.backup.ReadChapterBackup
 import com.kmhmubin.kothagolp.data.backup.ReaderSettingsBackup
+import com.kmhmubin.kothagolp.data.backup.TextReplacementBackup
 import com.kmhmubin.kothagolp.data.backup.ReadingStatsBackup
 import com.kmhmubin.kothagolp.data.backup.ReadingStreakBackup
 
@@ -28,9 +29,17 @@ object SyncBackupMerger {
             readingStats = mergeReadingStats(local.readingStats, remote.readingStats),
             readingStreak = mergeReadingStreak(local.readingStreak, remote.readingStreak),
             appSettings = mergeAppSettings(local.appSettings, remote.appSettings),
-            readerSettings = mergeReaderSettings(local.readerSettings, remote.readerSettings)
+            readerSettings = mergeReaderSettings(local.readerSettings, remote.readerSettings),
+            textReplacements = mergeTextReplacements(local.textReplacements, remote.textReplacements)
         )
     }
+
+    /** Per novel, the side edited last wins (an empty list is a deletion and can win too). */
+    internal fun mergeTextReplacements(
+        local: List<TextReplacementBackup>,
+        remote: List<TextReplacementBackup>
+    ): List<TextReplacementBackup> =
+        (local + remote).groupBy { it.novelUrl }.values.map { entries -> entries.maxBy { it.updatedAt } }
 
     /**
      * Merges local and remote library snapshots.

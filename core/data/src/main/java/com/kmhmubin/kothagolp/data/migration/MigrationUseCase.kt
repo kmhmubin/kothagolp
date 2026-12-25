@@ -3,13 +3,17 @@ package com.kmhmubin.kothagolp.data.migration
 import android.util.Log
 import androidx.room.withTransaction
 import com.kmhmubin.kothagolp.data.local.NovelDatabase
+import com.kmhmubin.kothagolp.data.local.PreferencesManager
 import com.kmhmubin.kothagolp.data.local.entity.HistoryEntity
 import com.kmhmubin.kothagolp.data.local.entity.LibraryEntity
 import com.kmhmubin.kothagolp.data.local.entity.ReadChapterEntity
 import com.kmhmubin.kothagolp.domain.model.Chapter
 import com.kmhmubin.kothagolp.domain.model.Novel
 
-class MigrationUseCase(private val database: NovelDatabase) {
+class MigrationUseCase(
+    private val database: NovelDatabase,
+    private val preferencesManager: PreferencesManager? = null
+) {
 
     private val libraryDao get() = database.libraryDao()
     private val historyDao get() = database.historyDao()
@@ -132,6 +136,8 @@ class MigrationUseCase(private val database: NovelDatabase) {
                 historyDao.clearReadChapters(fromEntry.url)
                 libraryDao.softDelete(fromEntry.url)
             }
+            // Reader find & replace rules follow the book
+            preferencesManager?.moveTextReplacements(fromEntry.url, toNovel.url)
 
             Log.i(TAG, "Migrated '${fromEntry.name}' → '${toNovel.name}' (${toNovel.apiName}), ${newReadChapters.size} chapters transferred")
             Result.Success(newReadChapters.size)

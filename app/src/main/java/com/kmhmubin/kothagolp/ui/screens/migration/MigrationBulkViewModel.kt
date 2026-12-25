@@ -56,7 +56,7 @@ class MigrationBulkViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private val db = RepositoryProvider.getDatabase()
     private val novelRepository = RepositoryProvider.getNovelRepository()
-    private val migrationUseCase = MigrationUseCase(db)
+    private val migrationUseCase = MigrationUseCase(db, RepositoryProvider.getPreferencesManager())
 
     val sourceName: String = NavRoutes.decodeUrl(
         savedStateHandle.get<String>("sourceName") ?: ""

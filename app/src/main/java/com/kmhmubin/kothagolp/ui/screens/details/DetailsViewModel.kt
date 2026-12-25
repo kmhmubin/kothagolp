@@ -398,6 +398,7 @@ class DetailsViewModel : ViewModel() {
             libraryRepository.removeFromLibrary(from.novel.url)
             offlineRepository.deleteNovelDownloads(from.novel.url)
             libraryRepository.addToLibraryWithDetails(target, details, migratedStatus)
+            preferencesManager.moveTextReplacements(from.novel.url, target.url)
             _uiState.update { it.copy(isFavorite = true, duplicateWarning = null) }
         }
     }

@@ -55,7 +55,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -157,6 +159,7 @@ import com.kmhmubin.kothagolp.ui.theme.StatusReading
 import com.kmhmubin.kothagolp.ui.theme.StatusSpicy
 import com.kmhmubin.kothagolp.ui.theme.AppElevation
 import com.kmhmubin.kothagolp.ui.theme.AppShape
+import com.kmhmubin.kothagolp.provider.MainProvider
 import com.kmhmubin.kothagolp.ui.theme.AppSpacing
 import com.kmhmubin.kothagolp.util.calculateGridColumns
 import com.kmhmubin.kothagolp.util.gridCellsFor
@@ -173,6 +176,7 @@ fun LibraryTab(
     onNavigateToReader: (chapterUrl: String, novelUrl: String, providerName: String) -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToGlobalSearch: ((query: String) -> Unit)? = null,
+    onNavigateToMigration: (() -> Unit)? = null,
     optionsSheetRequestId: Int = 0,
     viewModel: LibraryViewModel = viewModel()
 ) {
@@ -381,6 +385,7 @@ fun LibraryTab(
                                     }
                                 },
                                 appSettings = appSettings,
+                                onMigrateClick = onNavigateToMigration,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -810,10 +815,17 @@ private fun LibraryContent(
     onNovelClick: (LibraryItem) -> Unit,
     onNovelLongClick: (LibraryItem) -> Unit,
     appSettings: AppSettings,
+    onMigrateClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val dimensions = KothagolpTheme.dimensions
     val showRefreshProgress = uiState.refreshProgress != null
+    // Books whose source was removed (site died): nudge the user to migrate them
+    val deadSourceCount = remember(uiState.items) {
+        uiState.items.distinctBy { it.novel.url }
+            .count { MainProvider.getProvider(it.novel.apiName) == null }
+    }
+    val showDeadSourceBanner = deadSourceCount > 0 && onMigrateClick != null
     val novelsWithNewChapters = remember(uiState.items) { uiState.items.count { it.hasNewChapters } }
     val displayMode = appSettings.libraryDisplayMode
 
@@ -846,6 +858,12 @@ private fun LibraryContent(
                         totalCount = uiState.items.size,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
+                }
+
+                if (showDeadSourceBanner) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "dead_sources") {
+                        DeadSourceBanner(deadSourceCount, onClick = onMigrateClick!!)
+                    }
                 }
 
                 if (showRefreshProgress) {
@@ -905,6 +923,12 @@ private fun LibraryContent(
                     )
                 }
 
+                if (showDeadSourceBanner) {
+                    item(key = "dead_sources") {
+                        DeadSourceBanner(deadSourceCount, onClick = onMigrateClick!!)
+                    }
+                }
+
                 if (showRefreshProgress) {
                     item(key = "refresh_progress") {
                         uiState.refreshProgress?.let { progress ->
@@ -937,6 +961,49 @@ private fun LibraryContent(
                         isSelected = item.novel.url in uiState.selectedNovelUrls
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeadSourceBanner(count: Int, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        shape = AppShape.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.SwapHoriz,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "$count novel${if (count != 1) "s" else ""} from removed sources",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = "They won't get new chapters. Tap to migrate them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                )
             }
         }
     }

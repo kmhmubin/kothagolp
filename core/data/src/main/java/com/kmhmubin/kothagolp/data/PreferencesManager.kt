@@ -37,6 +37,7 @@ import com.kmhmubin.kothagolp.domain.model.ChaptersPerPage
 import com.kmhmubin.kothagolp.domain.model.AuthorNoteDisplayMode
 import com.kmhmubin.kothagolp.domain.model.ChapterUpdateInterval
 import com.kmhmubin.kothagolp.domain.model.LocalBackupInterval
+import com.kmhmubin.kothagolp.data.backup.TextReplacementBackup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -132,15 +133,52 @@ class PreferencesManager(context: Context) {
     private val replacementPrefs: SharedPreferences =
         context.getSharedPreferences(REPLACEMENT_PREFS_NAME, Context.MODE_PRIVATE)
 
+    // Each novel has two keys: <url> -> rules JSON, <url>#updatedAt -> edit time.
+    // Clearing keeps "[]" plus the time as a tombstone, so the deletion wins a
+    // sync against another device's older rules instead of being undone by it.
+
     fun getTextReplacements(novelUrl: String): List<TextReplacement> {
         val raw = replacementPrefs.getString(novelUrl, null) ?: return emptyList()
         return try { json.decodeFromString(raw) } catch (e: Exception) { emptyList() }
     }
 
-    fun setTextReplacements(novelUrl: String, rules: List<TextReplacement>) {
-        replacementPrefs.edit().apply {
-            if (rules.isEmpty()) remove(novelUrl) else putString(novelUrl, json.encodeToString(rules))
-        }.apply()
+    fun setTextReplacements(
+        novelUrl: String,
+        rules: List<TextReplacement>,
+        updatedAt: Long = System.currentTimeMillis()
+    ) {
+        replacementPrefs.edit()
+            .putString(novelUrl, json.encodeToString(rules))
+            .putLong(novelUrl + REPLACEMENT_UPDATED_SUFFIX, updatedAt)
+            .apply()
+    }
+
+    /** Every novel's rules (tombstones included), for backup/sync. */
+    fun getAllTextReplacements(): List<TextReplacementBackup> =
+        replacementPrefs.all.keys
+            .filterNot { it.endsWith(REPLACEMENT_UPDATED_SUFFIX) }
+            .map { url ->
+                TextReplacementBackup(
+                    novelUrl = url,
+                    rules = getTextReplacements(url),
+                    updatedAt = replacementPrefs.getLong(url + REPLACEMENT_UPDATED_SUFFIX, 0L)
+                )
+            }
+
+    /** Restore from backup/sync: only overwrites rules older than the incoming ones. */
+    fun restoreTextReplacements(entry: TextReplacementBackup) {
+        val localUpdatedAt = replacementPrefs.getLong(entry.novelUrl + REPLACEMENT_UPDATED_SUFFIX, -1L)
+        if (entry.updatedAt > localUpdatedAt) {
+            setTextReplacements(entry.novelUrl, entry.rules, entry.updatedAt)
+        }
+    }
+
+    /** Source migration: rules follow the book to its new URL. */
+    fun moveTextReplacements(fromUrl: String, toUrl: String) {
+        val rules = getTextReplacements(fromUrl)
+        if (rules.isEmpty() || fromUrl == toUrl) return
+        setTextReplacements(toUrl, rules)
+        setTextReplacements(fromUrl, emptyList())
     }
 
     private fun loadSearchHistory(): List<SearchHistoryItem> {
@@ -1973,6 +2011,7 @@ class PreferencesManager(context: Context) {
         private const val PREFS_NAME = "kothagolp_prefs"
         private const val SCROLL_PREFS_NAME = "kothagolp_scroll_positions"
         private const val REPLACEMENT_PREFS_NAME = "kothagolp_text_replacements"
+        private const val REPLACEMENT_UPDATED_SUFFIX = "#updatedAt"
         private const val MAX_SEARCH_HISTORY_SIZE = 50
 
         // =====================================================================

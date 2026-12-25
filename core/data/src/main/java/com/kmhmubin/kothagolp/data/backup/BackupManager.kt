@@ -127,6 +127,11 @@ class BackupManager(
                 )
             } else {
                 null
+            },
+            textReplacements = if (selection.includeSettings) {
+                preferencesManager.getAllTextReplacements()
+            } else {
+                emptyList()
             }
         )
     }
@@ -497,6 +502,7 @@ class BackupManager(
                         updatedAt = settings.updatedAt
                     )
                 }
+                backup.textReplacements.forEach(preferencesManager::restoreTextReplacements)
                 settingsRestored = true
             }
 

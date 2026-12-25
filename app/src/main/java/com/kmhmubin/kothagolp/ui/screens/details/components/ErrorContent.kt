@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ErrorContent(
     error: String,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     onBack: () -> Unit,
     onMigrate: (() -> Unit)? = null
 ) {
@@ -111,7 +111,7 @@ private fun ErrorIcon() {
 @Composable
 private fun ErrorActionButtons(
     onBack: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: (() -> Unit)?
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -130,7 +130,8 @@ private fun ErrorActionButtons(
             Text("Go Back", fontWeight = FontWeight.SemiBold)
         }
 
-        Button(
+        // null when retrying can't help (source removed)
+        if (onRetry != null) Button(
             onClick = onRetry,
             shape = AppShape.medium,
             modifier = Modifier.height(48.dp)

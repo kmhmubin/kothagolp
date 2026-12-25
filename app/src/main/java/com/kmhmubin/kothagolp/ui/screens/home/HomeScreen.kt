@@ -233,6 +233,7 @@ private fun PersistentTabContent(
                 onNavigateToReader = onNavigateToReader,
                 onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToGlobalSearch = onNavigateToGlobalSearch,
+                onNavigateToMigration = onNavigateToMigration,
                 optionsSheetRequestId = libraryOptionsRequestId
             )
             HomeTabs.BROWSE -> BrowseTab(
