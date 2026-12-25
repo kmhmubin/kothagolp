@@ -70,7 +70,10 @@ class WuxiaWorldProvider : MainProvider() {
             send(method, message, token)
         } catch (e: GrpcException) {
             // Expired or revoked sign-in: carry on as a guest rather than failing.
-            if (token != null && e.status == 16) send(method, message, null) else throw e
+            if (token != null && e.status == 16) {
+                android.util.Log.d("WuxiaWorld", "token rejected, retrying as guest")
+                send(method, message, null)
+            } else throw e
         }
     }
 

@@ -97,6 +97,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -1238,6 +1239,11 @@ fun ProviderWebViewScreen(
     var loadingProgress by remember { mutableIntStateOf(0) }
     var canGoBack by remember { mutableStateOf(false) }
 
+    // Last chance to pick up a WuxiaWorld sign-in made in a client-side navigation.
+    DisposableEffect(Unit) {
+        onDispose { if (currentUrl.contains("wuxiaworld.com")) captureWuxiaWorldToken(webView) }
+    }
+
     // URL editing state
     var isEditingUrl by remember { mutableStateOf(false) }
     var editUrlValue by remember { mutableStateOf(TextFieldValue("")) }
@@ -1491,23 +1497,11 @@ fun ProviderWebViewScreen(
                         onCookieStatusUpdate = { cookieStatus = it }
                     )
 
-                    // WuxiaWorld keeps its sign-in token in localStorage; copy it into a cookie
-                    // so WuxiaWorldProvider can send it (paid chapters the user owns).
+                    // WuxiaWorld writes its sign-in token a moment after the login callback page
+                    // finishes, then navigates client-side, so check now and again shortly after.
                     if (url.contains("wuxiaworld.com")) {
-                        webView?.evaluateJavascript(com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_JS) { result ->
-                            val token = result?.trim('"').orEmpty()
-                            val cm = CookieManager.getInstance()
-                            val cookie = com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_COOKIE
-                            if (token.isNotBlank() && token != "null") {
-                                cm.setCookie("https://www.wuxiaworld.com", "$cookie=$token; path=/; max-age=2592000; secure")
-                                cm.flush()
-                            } else if (url.contains("identity.wuxiaworld.com").not() &&
-                                cm.getCookie("https://www.wuxiaworld.com")?.contains("$cookie=") == true) {
-                                // Signed out on the site: drop the stale token too.
-                                cm.setCookie("https://www.wuxiaworld.com", "$cookie=; path=/; max-age=0")
-                                cm.flush()
-                            }
-                        }
+                        captureWuxiaWorldToken(webView)
+                        webView?.postDelayed({ captureWuxiaWorldToken(webView) }, 3000)
                     }
 
                     // Auto-extract for generic sites after page loads
@@ -3189,4 +3183,27 @@ private suspend fun extractCookiesWithRetry(
 
     android.util.Log.w("CookieExtract", "All $maxAttempts attempts failed")
     onFailure()
+}
+
+/**
+ * WuxiaWorld keeps its OIDC token in localStorage; copy it into the cookie WuxiaWorldProvider
+ * reads, or drop that cookie once the site is signed out.
+ */
+private fun captureWuxiaWorldToken(webView: WebView?) {
+    webView ?: return
+    val cookie = com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_COOKIE
+    val site = "https://www.wuxiaworld.com"
+    webView.evaluateJavascript(com.kmhmubin.kothagolp.provider.WuxiaWorldProvider.TOKEN_JS) { result ->
+        val token = result?.trim('"').orEmpty().takeIf { it.isNotBlank() && it != "null" }
+        val cm = CookieManager.getInstance()
+        val url = webView.url.orEmpty()
+        when {
+            token != null -> cm.setCookie(site, "$cookie=$token; path=/; max-age=2592000; secure")
+            // Only treat "no token" as signed out on the site itself, not mid-login on identity.*
+            url.contains("www.wuxiaworld.com") && cm.getCookie(site)?.contains("$cookie=") == true ->
+                cm.setCookie(site, "$cookie=; path=/; max-age=0")
+            else -> return@evaluateJavascript
+        }
+        cm.flush()
+    }
 }
