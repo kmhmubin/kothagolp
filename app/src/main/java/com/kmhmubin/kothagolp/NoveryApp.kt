@@ -15,6 +15,9 @@ import com.kmhmubin.kothagolp.service.NotificationHelper
 import com.kmhmubin.kothagolp.provider.AllNovelProvider
 import com.kmhmubin.kothagolp.provider.CyrisiaProvider
 import com.kmhmubin.kothagolp.provider.FenrirRealmProvider
+import com.kmhmubin.kothagolp.provider.FictionZoneProvider
+import com.kmhmubin.kothagolp.provider.NovelPhoenixProvider
+import com.kmhmubin.kothagolp.provider.WtrLabProvider
 import com.kmhmubin.kothagolp.provider.FreeWebNovelProvider
 import com.kmhmubin.kothagolp.provider.FuckNovelPiaProvider
 import com.kmhmubin.kothagolp.provider.LibReadProvider
@@ -91,6 +94,7 @@ class KothagolpApp : Application() {
         MainProvider.register(AllNovelProvider())
         MainProvider.register(CyrisiaProvider())
         MainProvider.register(FenrirRealmProvider())
+        MainProvider.register(FictionZoneProvider())
         MainProvider.register(FreeWebNovelProvider())
         MainProvider.register(FuckNovelPiaProvider())
         MainProvider.register(LibReadProvider())
@@ -105,10 +109,12 @@ class KothagolpApp : Application() {
         MainProvider.register(NovelDexProvider())
         MainProvider.register(NovelFireProvider())
         MainProvider.register(NovelNiceProvider())
+        MainProvider.register(NovelPhoenixProvider())
         MainProvider.register(PawReadProvider())
         MainProvider.register(ReChaptersProvider())
         MainProvider.register(RoyalRoadProvider())
         MainProvider.register(WebnovelProvider())
+        MainProvider.register(WtrLabProvider())
 
         // Old provider names, kept resolvable after site rebrands/domain moves
         // so existing library entries still find their provider.

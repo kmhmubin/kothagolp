@@ -4,6 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kmhmubin.kothagolp.provider.AllNovelProvider
 import com.kmhmubin.kothagolp.provider.CyrisiaProvider
 import com.kmhmubin.kothagolp.provider.FenrirRealmProvider
+import com.kmhmubin.kothagolp.provider.FictionZoneProvider
+import com.kmhmubin.kothagolp.provider.NovelPhoenixProvider
+import com.kmhmubin.kothagolp.provider.WtrLabProvider
 import com.kmhmubin.kothagolp.provider.FreeWebNovelProvider
 import com.kmhmubin.kothagolp.provider.FuckNovelPiaProvider
 import com.kmhmubin.kothagolp.provider.LibReadProvider
@@ -40,6 +43,7 @@ class ProviderSmokeTest {
         AllNovelProvider(),
         CyrisiaProvider(),
         FenrirRealmProvider(),
+        FictionZoneProvider(),
         FreeWebNovelProvider(),
         FuckNovelPiaProvider(),
         LibReadProvider(),
@@ -52,9 +56,11 @@ class ProviderSmokeTest {
         NovelBuddyProvider(),
         NovelDexProvider(),
         NovelFireProvider(),
+        NovelPhoenixProvider(),
         PawReadProvider(),
         RoyalRoadProvider(),
-        WebnovelProvider()
+        WebnovelProvider(),
+        WtrLabProvider()
     )
 
     private data class SourceResult(
@@ -69,7 +75,11 @@ class ProviderSmokeTest {
 
     @Test
     fun allSourcesEndToEnd() {
-        val results = providers.map { provider -> runBlocking { smokeTest(provider) } }
+        // Optional: -Pandroid.testInstrumentationRunnerArguments.sources="WTR-LAB,Fiction Zone"
+        val only = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("sources")
+            ?.split(",")?.map { it.trim() }?.toSet()
+        val results = providers.filter { only == null || it.name in only }
+            .map { provider -> runBlocking { smokeTest(provider) } }
 
         val report = buildString {
             appendLine()

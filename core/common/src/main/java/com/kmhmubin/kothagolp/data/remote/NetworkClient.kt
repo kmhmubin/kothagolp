@@ -74,7 +74,9 @@ object NetworkClient {
         }
         if (forImages) {
             // No Cache-Control: max-age=0 here — it would defeat the image loader's HTTP cache.
-            setIfAbsent("Accept", "image/avif,image/webp,image/*,*/*;q=0.8")
+            // No image/avif: CDNs that negotiate on it (img.fictionzone.net) then serve 10-bit
+            // 4:4:4 AVIF, which Android 13's decoder fails on; they fall back to WebP without it.
+            setIfAbsent("Accept", "image/webp,image/*,*/*;q=0.8")
         } else {
             setIfAbsent("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
             setIfAbsent("Upgrade-Insecure-Requests", "1")
